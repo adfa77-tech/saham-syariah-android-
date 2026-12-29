@@ -1,0 +1,6 @@
+{
+  "name": "Sinyal Jual beli saham ISSI",
+  "description": "Screener teknikal saham syariah ISSI dan JII70 BEI dengan chart candlestick 6 bulan, scanner akumulasi & rebound, perbandingan IHSG, watchlist, dan kalkulator profit broker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

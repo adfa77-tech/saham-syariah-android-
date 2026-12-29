@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pure transparent-background silhouette for Android 13+ themed icons & status bar notifications -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,52h1.6v5h5.4v10h-5.4v5h-1.6v-5h-5.4v-10h5.4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,44h1.6v5h5.4v13h-5.4v5h-1.6v-5h-5.4v-13h5.4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60,38h1.6v5h5.4v15h-5.4v5h-1.6v-5h-5.4v-15h5.4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M29,68C45,66 60,56 71,39l-5,-1.5L78,30l-1.5,14l-3.5,-3C61,59 46,68 29,68z" />
+</vector>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Sinyal Jual beli saham ISSI</string>
+    <string name="nav_dashboard">Pasar</string>
+    <string name="nav_screener">Screener</string>
+    <string name="nav_watchlist">Pantau</string>
+    <string name="nav_journal">Jurnal</string>
+    <string name="nav_calculator">Kalkulator</string>
+    <string name="nav_settings">Setelan</string>
+    <string name="notif_channel_name">Sinyal Saham ISSI</string>
+    <string name="notif_channel_desc">Notifikasi perubahan sinyal dan alert saham syariah</string>
+    <string name="disclaimer_no_fake_data">Data diambil langsung dari Yahoo Finance / endpoint resmi BEI bila tersedia. Tidak menggunakan data simulasi atau harga fiktif.</string>
+    <string name="na_value">N/A</string>
+</resources>
