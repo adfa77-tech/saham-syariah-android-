@@ -12,6 +12,7 @@ import com.example.data.local.VirtualPositionEntity
 import com.example.data.local.WatchlistEntity
 import com.example.data.repository.StockRepository
 import com.example.domain.model.Candle
+import com.example.domain.model.ChartTimeframe
 import com.example.domain.model.CompanyProfile
 import com.example.domain.model.MarketIndexState
 import com.example.domain.model.NewsItem
@@ -56,6 +57,13 @@ data class JournalPreset(
   val requestId: Long = 0L
 )
 
+data class ChartTimeframeState(
+  val key: String = "",
+  val candles: List<Candle> = emptyList(),
+  val isLoading: Boolean = false,
+  val error: String? = null
+)
+
 class MainViewModel(
   private val repository: StockRepository
 ) : ViewModel() {
@@ -97,6 +105,10 @@ class MainViewModel(
 
   private val _virtualMessage = MutableStateFlow<String?>(null)
   val virtualMessage: StateFlow<String?> = _virtualMessage.asStateFlow()
+
+  private val timeframeCache = mutableMapOf<String, List<Candle>>()
+  private val _chartTimeframeState = MutableStateFlow(ChartTimeframeState())
+  val chartTimeframeState: StateFlow<ChartTimeframeState> = _chartTimeframeState.asStateFlow()
 
   private val _syncProgress = MutableStateFlow(SyncProgress())
   val syncProgress: StateFlow<SyncProgress> = _syncProgress.asStateFlow()
@@ -563,6 +575,38 @@ class MainViewModel(
 
   fun clearVirtualMessage() {
     _virtualMessage.value = null
+  }
+
+  fun loadChartTimeframe(ticker: String, timeframe: ChartTimeframe) {
+    val key = "${ticker.uppercase()}|${timeframe.name}"
+    val cached = timeframeCache[key]
+    if (!cached.isNullOrEmpty()) {
+      _chartTimeframeState.value = ChartTimeframeState(key = key, candles = cached, isLoading = false, error = null)
+      return
+    }
+    viewModelScope.launch {
+      _chartTimeframeState.value = ChartTimeframeState(key = key, candles = emptyList(), isLoading = true, error = null)
+      val res = repository.fetchTimeframeCandles(ticker, timeframe)
+      if (res.isSuccess) {
+        val list = res.getOrDefault(emptyList())
+        if (list.isNotEmpty()) {
+          timeframeCache[key] = list
+        }
+        _chartTimeframeState.value = ChartTimeframeState(
+          key = key,
+          candles = list,
+          isLoading = false,
+          error = if (list.isEmpty()) "Data timeframe ${timeframe.fullTitle} belum tersedia dari sumber pasar." else null
+        )
+      } else {
+        _chartTimeframeState.value = ChartTimeframeState(
+          key = key,
+          candles = emptyList(),
+          isLoading = false,
+          error = res.exceptionOrNull()?.message ?: "Gagal memuat data ${timeframe.fullTitle}."
+        )
+      }
+    }
   }
 
   fun observeRelativeStrength(ticker: String): Flow<RelativeStrengthResult> {

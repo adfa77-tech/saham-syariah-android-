@@ -20,6 +20,9 @@ object Formatters {
   private val dateTimeFormat = SimpleDateFormat("dd MMM yyyy HH:mm", idLocale)
   private val dateShortFormat = SimpleDateFormat("dd MMM", idLocale)
   private val dateFullFormat = SimpleDateFormat("dd MMM yyyy", idLocale)
+  private val timeShortFormat = SimpleDateFormat("HH:mm", idLocale)
+  private val dateTimeShortFormat = SimpleDateFormat("dd MMM HH:mm", idLocale)
+  private val monthYearShortFormat = SimpleDateFormat("MMM yy", idLocale)
 
   const val NA = "N/A"
 
@@ -80,5 +83,17 @@ object Formatters {
 
   fun dateFull(timestampMs: Long): String {
     return if (timestampMs > 0L) dateFullFormat.format(Date(timestampMs)) else NA
+  }
+
+  fun timeShort(timestampMs: Long): String {
+    return if (timestampMs > 0L) timeShortFormat.format(Date(timestampMs)) else NA
+  }
+
+  fun dateTimeShort(timestampMs: Long): String {
+    return if (timestampMs > 0L) dateTimeShortFormat.format(Date(timestampMs)) else NA
+  }
+
+  fun monthYearShort(timestampMs: Long): String {
+    return if (timestampMs > 0L) monthYearShortFormat.format(Date(timestampMs)) else NA
   }
 }

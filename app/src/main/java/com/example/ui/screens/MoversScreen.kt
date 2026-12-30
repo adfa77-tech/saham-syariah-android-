@@ -53,6 +53,7 @@ import com.example.domain.model.StockOverview
 import com.example.domain.model.UniverseFilter
 import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
+import com.example.ui.components.GlowCard
 import com.example.ui.components.IndexTagChip
 import com.example.ui.components.RecommendationBadge
 import com.example.ui.components.StockbitLinkChip
@@ -326,15 +327,14 @@ private fun MoverRankCard(
     else -> cs.surfaceVariant
   }
 
-  Surface(
+  GlowCard(
+    onClick = onClick,
     modifier = Modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(14.dp))
-      .clickable(onClick = onClick)
       .testTag("mover_card_${stock.ticker}"),
-    color = cs.surface,
+    containerColor = cs.surface,
     shape = RoundedCornerShape(14.dp),
-    border = BorderStroke(1.dp, mc.cardBorder)
+    baseBorderColor = mc.cardBorder
   ) {
     Row(
       modifier = Modifier.padding(14.dp),

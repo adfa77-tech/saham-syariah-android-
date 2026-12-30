@@ -69,6 +69,7 @@ import com.example.domain.model.SyncProgress
 import com.example.domain.model.UniverseFilter
 import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
+import com.example.ui.components.GlowCard
 import com.example.ui.components.RecommendationBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SparklineChart
@@ -325,15 +326,15 @@ fun DashboardScreen(
       }
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Highlighted Bandar / Institutional Volume Accumulation Filter Card
-        Surface(
+        GlowCard(
+          onClick = { onOpenScanner(ScreenerMode.BANDAR_ACCUMULATION) },
           modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onOpenScanner(ScreenerMode.BANDAR_ACCUMULATION) }
             .testTag("open_bandar_scanner"),
           shape = RoundedCornerShape(14.dp),
-          color = cs.primaryContainer.copy(alpha = 0.25f),
-          border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.55f))
+          containerColor = cs.primaryContainer.copy(alpha = 0.25f),
+          baseBorderColor = cs.primary.copy(alpha = 0.55f),
+          glowColor = cs.primary
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -455,14 +456,13 @@ fun DashboardScreen(
       val topLoser = remember(stocks) {
         stocks.filter { (it.changePercent ?: 0.0) < 0.0 }.minByOrNull { it.changePercent ?: Double.POSITIVE_INFINITY }
       }
-      Surface(
-        color = cs.surface,
+      GlowCard(
+        onClick = { onOpenMovers(0) },
+        containerColor = cs.surface,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, mc.cardBorder),
+        baseBorderColor = mc.cardBorder,
         modifier = Modifier
           .fillMaxWidth()
-          .clip(RoundedCornerShape(14.dp))
-          .clickable { onOpenMovers(0) }
           .testTag("open_movers_card")
       ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -592,14 +592,12 @@ fun DashboardScreen(
         Spacer(Modifier.height(6.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           items(topRanked, key = { "top_${it.ticker}" }) { stock ->
-            Surface(
-              modifier = Modifier
-                .width(156.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .clickable { onStockClick(stock.ticker) },
-              color = cs.surface,
+            GlowCard(
+              onClick = { onStockClick(stock.ticker) },
+              modifier = Modifier.width(156.dp),
+              containerColor = cs.surface,
               shape = MaterialTheme.shapes.medium,
-              border = BorderStroke(1.dp, mc.cardBorder)
+              baseBorderColor = mc.cardBorder
             ) {
               Column(modifier = Modifier.padding(12.dp)) {
                 Row(
@@ -927,13 +925,13 @@ private fun QuickScannerCard(
   modifier: Modifier = Modifier
 ) {
   val cs = MaterialTheme.colorScheme
-  Surface(
-    modifier = modifier
-      .clip(RoundedCornerShape(14.dp))
-      .clickable(onClick = onClick),
+  GlowCard(
+    onClick = onClick,
+    modifier = modifier,
     shape = RoundedCornerShape(14.dp),
-    color = accent.copy(alpha = 0.12f),
-    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+    containerColor = accent.copy(alpha = 0.12f),
+    baseBorderColor = accent.copy(alpha = 0.35f),
+    glowColor = accent
   ) {
     Row(
       modifier = Modifier.padding(12.dp),
@@ -978,13 +976,13 @@ private fun FeatureShortcutCard(
   modifier: Modifier = Modifier
 ) {
   val cs = MaterialTheme.colorScheme
-  Surface(
-    modifier = modifier
-      .clip(RoundedCornerShape(14.dp))
-      .clickable(onClick = onClick),
+  GlowCard(
+    onClick = onClick,
+    modifier = modifier,
     shape = RoundedCornerShape(14.dp),
-    color = cs.surface,
-    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
+    containerColor = cs.surface,
+    baseBorderColor = accent.copy(alpha = 0.45f),
+    glowColor = accent
   ) {
     Column(
       modifier = Modifier

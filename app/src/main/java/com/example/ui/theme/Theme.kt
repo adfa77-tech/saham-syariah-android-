@@ -33,7 +33,8 @@ data class MarketColors(
   val vwap: Color,
   val bbLine: Color,
   val candleUp: Color,
-  val candleDown: Color
+  val candleDown: Color,
+  val glowAccent: Color
 )
 
 val LocalMarketColors = compositionLocalOf {
@@ -46,14 +47,15 @@ val LocalMarketColors = compositionLocalOf {
     neutralBadgeFg = DarkOnSurfaceMuted,
     mutedText = DarkOnSurfaceMuted,
     cardBorder = DarkOutline,
-    chartGrid = Color(0xFF6B2232),
+    chartGrid = Color(0xFF52382B),
     ma20 = InfoCyan,
     ma50 = WarningAmber,
     ma200 = PurpleMa,
     vwap = GoldAccent,
-    bbLine = Color(0xFFEED8DC),
+    bbLine = Color(0xFFEBD7C8),
     candleUp = CandleUpDark,
-    candleDown = CandleDownDark
+    candleDown = CandleDownDark,
+    glowAccent = CardGlowDark
   )
 }
 
@@ -77,9 +79,9 @@ private val DarkColorScheme = darkColorScheme(
   surfaceVariant = DarkSurfaceVariant,
   onSurfaceVariant = DarkOnSurfaceMuted,
   outline = DarkOutline,
-  outlineVariant = Color(0xFF661B2B),
+  outlineVariant = Color(0xFF4F3728),
   error = BearishRed,
-  onError = Color(0xFF330612)
+  onError = Color(0xFF330A18)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -137,14 +139,15 @@ fun Jii70Theme(
       neutralBadgeFg = DarkOnSurfaceMuted,
       mutedText = DarkOnSurfaceMuted,
       cardBorder = DarkOutline,
-      chartGrid = Color(0xFF6B2232),
+      chartGrid = Color(0xFF52382B),
       ma20 = InfoCyan,
       ma50 = WarningAmber,
       ma200 = PurpleMa,
       vwap = GoldAccent,
-      bbLine = Color(0xFFEED8DC),
+      bbLine = Color(0xFFEBD7C8),
       candleUp = CandleUpDark,
-      candleDown = CandleDownDark
+      candleDown = CandleDownDark,
+      glowAccent = CardGlowDark
     )
   } else {
     MarketColors(
@@ -156,14 +159,15 @@ fun Jii70Theme(
       neutralBadgeFg = LightOnSurface,
       mutedText = LightOnSurfaceMuted,
       cardBorder = LightOutline,
-      chartGrid = Color(0xFFCBD5E1),
+      chartGrid = Color(0xFFD6CCC2),
       ma20 = InfoCyanLight,
       ma50 = WarningAmberLight,
-      ma200 = Color(0xFF6D28D9),
-      vwap = Color(0xFF854D0E),
-      bbLine = Color(0xFF334155),
+      ma200 = Color(0xFF7B1FA2),
+      vwap = Color(0xFF8A5100),
+      bbLine = Color(0xFF4A3A2E),
       candleUp = CandleUpLight,
-      candleDown = CandleDownLight
+      candleDown = CandleDownLight,
+      glowAccent = CardGlowLight
     )
   }
 

@@ -128,6 +128,7 @@ fun Jii70App(
   val calcPreset by viewModel.calculatorPreset.collectAsStateWithLifecycle()
   val journalPreset by viewModel.journalPreset.collectAsStateWithLifecycle()
   val detailMsg by viewModel.detailStatusMessage.collectAsStateWithLifecycle()
+  val chartTimeframeState by viewModel.chartTimeframeState.collectAsStateWithLifecycle()
 
   val navController = rememberNavController()
   val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -425,6 +426,10 @@ fun Jii70App(
               },
               onOpenVirtualTrade = { t ->
                 navController.navigate(AppRoutes.virtual(t))
+              },
+              chartTimeframeState = chartTimeframeState,
+              onLoadChartTimeframe = { tf ->
+                viewModel.loadChartTimeframe(ticker, tf)
               }
             )
           }

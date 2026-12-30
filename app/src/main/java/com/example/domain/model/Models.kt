@@ -94,6 +94,30 @@ data class Candle(
   val volume: Long
 )
 
+enum class ChartTimeframe(
+  val label: String,
+  val fullTitle: String,
+  val range: String,
+  val interval: String,
+  val isIntraday: Boolean,
+  val showYear: Boolean
+) {
+  D1("1H", "1 Hari", "1d", "5m", isIntraday = true, showYear = false),
+  W1("1M", "1 Minggu", "5d", "30m", isIntraday = true, showYear = false),
+  M1("1B", "1 Bulan", "1mo", "1d", isIntraday = false, showYear = false),
+  M6("6B", "6 Bulan", "6mo", "1d", isIntraday = false, showYear = false),
+  Y1("1T", "1 Tahun", "1y", "1d", isIntraday = false, showYear = true),
+  Y2("2T", "2 Tahun", "2y", "1wk", isIntraday = false, showYear = true),
+  Y3("3T", "3 Tahun", "3y", "1wk", isIntraday = false, showYear = true)
+}
+
+data class SupportResistanceLevels(
+  val resistance2: Double? = null,
+  val resistance1: Double? = null,
+  val support1: Double? = null,
+  val support2: Double? = null
+)
+
 data class TechnicalSnapshot(
   val ma20: Double? = null,
   val ma50: Double? = null,

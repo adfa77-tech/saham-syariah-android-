@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,12 +59,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.Candle
+import com.example.domain.model.ChartTimeframe
 import com.example.domain.model.CompanyProfile
 import com.example.domain.model.NewsItem
 import com.example.domain.model.RelativeStrengthResult
 import com.example.domain.model.StockOverview
 import com.example.domain.model.StrategyAnalysis
 import com.example.domain.model.StrategySignal
+import com.example.domain.technical.SupportResistanceCalculator
+import com.example.domain.technical.TechnicalCalculator
 import com.example.ui.components.CandlestickChart
 import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
@@ -77,6 +81,7 @@ import com.example.ui.components.openStockbit
 import com.example.ui.components.stockbitUrl
 import com.example.ui.theme.LocalMarketColors
 import com.example.ui.theme.MonoNumberStyle
+import com.example.ui.viewmodel.ChartTimeframeState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,12 +100,16 @@ fun StockDetailScreen(
   onLogToJournal: (StockOverview, StrategyAnalysis) -> Unit,
   onOpenAi: (String) -> Unit = {},
   onOpenVirtualTrade: (String) -> Unit = {},
+  chartTimeframeState: ChartTimeframeState = ChartTimeframeState(),
+  onLoadChartTimeframe: (ChartTimeframe) -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val cs = MaterialTheme.colorScheme
   val mc = LocalMarketColors.current
   val context = LocalContext.current
 
+  var selectedTimeframe by remember(ticker) { mutableStateOf(ChartTimeframe.M6) }
+  var showSr by remember { mutableStateOf(true) }
   var showMa20 by remember { mutableStateOf(true) }
   var showMa50 by remember { mutableStateOf(true) }
   var showMa200 by remember { mutableStateOf(false) }
@@ -111,6 +120,12 @@ fun StockDetailScreen(
   LaunchedEffect(ticker) {
     if (candles.isEmpty() || news.isEmpty()) {
       onRefresh()
+    }
+  }
+
+  LaunchedEffect(ticker, selectedTimeframe) {
+    if (selectedTimeframe != ChartTimeframe.M6) {
+      onLoadChartTimeframe(selectedTimeframe)
     }
   }
 
@@ -265,7 +280,36 @@ fun StockDetailScreen(
 
         // Stacked Technical Charts Card: Candlestick -> RSI (14) -> MACD (12, 26, 9)
         item {
-          val tech = stock.technical
+          val activeKey = "${ticker.uppercase()}|${selectedTimeframe.name}"
+          val matchesTimeframe = chartTimeframeState.key == activeKey
+          val displayCandles = remember(selectedTimeframe, candles, chartTimeframeState.key, chartTimeframeState.candles) {
+            if (selectedTimeframe == ChartTimeframe.M6) {
+              candles.takeLast(130)
+            } else if (matchesTimeframe) {
+              chartTimeframeState.candles
+            } else {
+              emptyList()
+            }
+          }
+          val isTimeframeLoading = selectedTimeframe != ChartTimeframe.M6 &&
+            (!matchesTimeframe || chartTimeframeState.isLoading) &&
+            displayCandles.isEmpty()
+          val timeframeError = if (selectedTimeframe != ChartTimeframe.M6 && matchesTimeframe) {
+            chartTimeframeState.error
+          } else {
+            null
+          }
+          val displayTech = remember(selectedTimeframe, stock.technical, displayCandles) {
+            if (selectedTimeframe == ChartTimeframe.M6) {
+              stock.technical
+            } else {
+              TechnicalCalculator.analyze(displayCandles)
+            }
+          }
+          val srLevels = remember(displayCandles) {
+            SupportResistanceCalculator.calculate(displayCandles)
+          }
+
           Surface(
             color = cs.surface,
             shape = RoundedCornerShape(16.dp),
@@ -280,24 +324,74 @@ fun StockDetailScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
               ) {
-                Text(
-                  text = "Chart Candlestick • RSI • MACD",
-                  style = MaterialTheme.typography.titleMedium,
-                  color = cs.onSurface
-                )
-                Text(
-                  text = "${candles.size} candle",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = mc.mutedText
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = "Chart Candlestick • RSI • MACD",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cs.onSurface
+                  )
+                  Text(
+                    text = "Periode ${selectedTimeframe.fullTitle} • ${if (selectedTimeframe.isIntraday) "Intraday (${selectedTimeframe.interval})" else "Interval ${selectedTimeframe.interval}"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mc.mutedText
+                  )
+                }
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  if (selectedTimeframe != ChartTimeframe.M6 && matchesTimeframe && chartTimeframeState.isLoading) {
+                    CircularProgressIndicator(
+                      modifier = Modifier.size(14.dp),
+                      strokeWidth = 2.dp,
+                      color = cs.primary
+                    )
+                  }
+                  Text(
+                    text = "${displayCandles.size} candle",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mc.mutedText
+                  )
+                }
               }
+
+              // Timeframe selector row: 1H, 1M, 1B, 6B, 1T, 2T, 3T
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
                   .horizontalScroll(rememberScrollState())
-                  .padding(vertical = 6.dp),
+                  .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
               ) {
+                ChartTimeframe.entries.forEach { tf ->
+                  FilterChip(
+                    selected = selectedTimeframe == tf,
+                    onClick = { selectedTimeframe = tf },
+                    label = {
+                      Text(
+                        text = tf.label,
+                        fontWeight = if (selectedTimeframe == tf) FontWeight.Bold else FontWeight.Medium
+                      )
+                    },
+                    modifier = Modifier.testTag("timeframe_chip_${tf.name.lowercase()}")
+                  )
+                }
+              }
+
+              // Overlay indicator chips row (S/R enabled by default)
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .horizontalScroll(rememberScrollState())
+                  .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                FilterChip(
+                  selected = showSr,
+                  onClick = { showSr = !showSr },
+                  label = { Text("S/R") },
+                  modifier = Modifier.testTag("overlay_chip_sr")
+                )
                 FilterChip(selected = showMa20, onClick = { showMa20 = !showMa20 }, label = { Text("MA20") })
                 FilterChip(selected = showMa50, onClick = { showMa50 = !showMa50 }, label = { Text("MA50") })
                 FilterChip(selected = showMa200, onClick = { showMa200 = !showMa200 }, label = { Text("MA200") })
@@ -305,18 +399,63 @@ fun StockDetailScreen(
                 FilterChip(selected = showVwap, onClick = { showVwap = !showVwap }, label = { Text("VWAP") })
                 FilterChip(selected = showLevels, onClick = { showLevels = !showLevels }, label = { Text("Entry/TP/SL") })
               }
-              CandlestickChart(
-                candles = candles,
-                technical = tech,
-                showMa20 = showMa20,
-                showMa50 = showMa50,
-                showMa200 = showMa200,
-                showBollinger = showBb,
-                showVwap = showVwap,
-                showTradeLevels = showLevels
-              )
 
-              if (tech.rsiSeries.count { it != null } >= 5) {
+              if (!timeframeError.isNullOrBlank()) {
+                Surface(
+                  color = cs.error.copy(alpha = 0.14f),
+                  shape = RoundedCornerShape(8.dp),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                ) {
+                  Text(
+                    text = timeframeError,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.error,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                  )
+                }
+              }
+
+              if (isTimeframeLoading) {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(256.dp)
+                    .background(cs.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                      modifier = Modifier.size(28.dp),
+                      strokeWidth = 2.5.dp,
+                      color = cs.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                      text = "Memuat chart ${selectedTimeframe.fullTitle}...",
+                      style = MaterialTheme.typography.bodySmall,
+                      color = mc.mutedText
+                    )
+                  }
+                }
+              } else {
+                CandlestickChart(
+                  candles = displayCandles,
+                  technical = displayTech,
+                  showMa20 = showMa20,
+                  showMa50 = showMa50,
+                  showMa200 = showMa200,
+                  showBollinger = showBb,
+                  showVwap = showVwap,
+                  showTradeLevels = showLevels && selectedTimeframe == ChartTimeframe.M6,
+                  timeframe = selectedTimeframe,
+                  showSupportResistance = showSr,
+                  supportResistance = srLevels
+                )
+              }
+
+              if (displayTech.rsiSeries.count { it != null } >= 5) {
                 Spacer(Modifier.height(10.dp))
                 HorizontalDivider(color = mc.cardBorder.copy(alpha = 0.7f))
                 Spacer(Modifier.height(8.dp))
@@ -331,20 +470,20 @@ fun StockDetailScreen(
                     color = cs.onSurface
                   )
                   Text(
-                    text = Formatters.number2(tech.rsi14),
+                    text = Formatters.number2(displayTech.rsi14),
                     style = MonoNumberStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                     color = when {
-                      (tech.rsi14 ?: 50.0) >= 70.0 -> mc.candleDown
-                      (tech.rsi14 ?: 50.0) <= 30.0 -> mc.candleUp
+                      (displayTech.rsi14 ?: 50.0) >= 70.0 -> mc.candleDown
+                      (displayTech.rsi14 ?: 50.0) <= 30.0 -> mc.candleUp
                       else -> cs.onSurface
                     }
                   )
                 }
                 Spacer(Modifier.height(4.dp))
-                RsiSubChart(tech.rsiSeries)
+                RsiSubChart(displayTech.rsiSeries)
               }
 
-              if (tech.macdLineSeries.count { it != null } >= 5) {
+              if (displayTech.macdLineSeries.count { it != null } >= 5) {
                 Spacer(Modifier.height(10.dp))
                 HorizontalDivider(color = mc.cardBorder.copy(alpha = 0.7f))
                 Spacer(Modifier.height(8.dp))
@@ -358,15 +497,15 @@ fun StockDetailScreen(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = cs.onSurface
                   )
-                  val hist = tech.macdHistogram
+                  val hist = displayTech.macdHistogram
                   Text(
-                    text = "L:${Formatters.number2(tech.macdLine)} • S:${Formatters.number2(tech.macdSignal)} • H:${Formatters.number2(hist)}",
+                    text = "L:${Formatters.number2(displayTech.macdLine)} • S:${Formatters.number2(displayTech.macdSignal)} • H:${Formatters.number2(hist)}",
                     style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                     color = if ((hist ?: 0.0) >= 0.0) mc.candleUp else mc.candleDown
                   )
                 }
                 Spacer(Modifier.height(4.dp))
-                MacdSubChart(tech.macdLineSeries, tech.macdSignalSeries, tech.macdHistSeries)
+                MacdSubChart(displayTech.macdLineSeries, displayTech.macdSignalSeries, displayTech.macdHistSeries)
               }
             }
           }

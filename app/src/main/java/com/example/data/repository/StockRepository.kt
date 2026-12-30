@@ -754,4 +754,22 @@ class StockRepository(
   suspend fun getAllTickers(): List<String> = withContext(Dispatchers.IO) {
     stockDao.getAllStocksOnce().map { it.ticker }
   }
+
+  /**
+   * Fetches real OHLCV candles for a requested candlestick timeframe (1H, 1M, 1B, 6B, 1T, 2T, 3T)
+   * without replacing the baseline 1y/1d Room cache used for screener scoring.
+   */
+  suspend fun fetchTimeframeCandles(
+    ticker: String,
+    timeframe: com.example.domain.model.ChartTimeframe
+  ): Result<List<Candle>> = withContext(Dispatchers.IO) {
+    val appSettings = settingsStore.settings.first()
+    val res = marketService.fetchStockChart(
+      ticker = ticker,
+      range = timeframe.range,
+      interval = timeframe.interval,
+      customBeiEndpoint = appSettings.customBeiEndpoint
+    )
+    res.map { it.candles.sortedBy { c -> c.timestampMs } }
+  }
 }

@@ -31,12 +31,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.Candle
+import com.example.domain.model.ChartTimeframe
 import com.example.domain.model.RelativeStrengthResult
+import com.example.domain.model.SupportResistanceLevels
 import com.example.domain.model.TechnicalSnapshot
 import com.example.ui.theme.LocalMarketColors
 import com.example.ui.theme.MonoNumberStyle
@@ -44,8 +48,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Interactive 6-Month Candlestick Chart with Volume histogram, optional overlays
- * (MA20, MA50, MA200, BB, VWAP), Entry/TP/SL levels, and touch crosshair scrubbing.
+ * Interactive Candlestick Chart with Volume histogram, optional overlays
+ * (MA20, MA50, MA200, BB, VWAP), Support/Resistance levels, Entry/TP/SL levels,
+ * timeframe-aware axis formatting, and touch crosshair scrubbing.
  */
 @Composable
 fun CandlestickChart(
@@ -57,11 +62,14 @@ fun CandlestickChart(
   showBollinger: Boolean,
   showVwap: Boolean,
   showTradeLevels: Boolean,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  timeframe: ChartTimeframe = ChartTimeframe.M6,
+  showSupportResistance: Boolean = true,
+  supportResistance: SupportResistanceLevels = SupportResistanceLevels()
 ) {
   val mc = LocalMarketColors.current
   val cs = MaterialTheme.colorScheme
-  val displayCount = min(130, candles.size)
+  val displayCount = min(160, candles.size)
   val startIdx = (candles.size - displayCount).coerceAtLeast(0)
   val visibleCandles = remember(candles, startIdx) { candles.drop(startIdx) }
 
@@ -76,7 +84,7 @@ fun CandlestickChart(
       contentAlignment = Alignment.Center
     ) {
       Text(
-        text = "Data candlestick historis 6 bulan belum tersedia (N/A)",
+        text = "Data candlestick ${timeframe.fullTitle.lowercase()} belum tersedia (N/A)",
         style = MaterialTheme.typography.bodySmall,
         color = mc.mutedText
       )
@@ -85,6 +93,19 @@ fun CandlestickChart(
   }
 
   val activeCandle = selectedIndex?.let { visibleCandles.getOrNull(it) } ?: visibleCandles.last()
+
+  fun formatScrubTime(ms: Long): String = when (timeframe) {
+    ChartTimeframe.D1 -> Formatters.dateTimeShort(ms)
+    ChartTimeframe.W1 -> Formatters.dateTimeShort(ms)
+    else -> Formatters.dateFull(ms)
+  }
+
+  fun formatAxisTime(ms: Long): String = when {
+    timeframe == ChartTimeframe.D1 -> Formatters.timeShort(ms)
+    timeframe == ChartTimeframe.W1 -> Formatters.dateShort(ms)
+    timeframe.showYear -> Formatters.monthYearShort(ms)
+    else -> Formatters.dateShort(ms)
+  }
 
   Column(modifier = modifier.fillMaxWidth()) {
     // Live scrub readout
@@ -96,7 +117,7 @@ fun CandlestickChart(
       verticalAlignment = Alignment.CenterVertically
     ) {
       Text(
-        text = Formatters.dateFull(activeCandle.timestampMs),
+        text = formatScrubTime(activeCandle.timestampMs),
         style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
         color = cs.onSurface
       )
@@ -107,17 +128,17 @@ fun CandlestickChart(
       )
     }
 
-    val ma20Vis = technical.ma20Series.drop(startIdx)
-    val ma50Vis = technical.ma50Series.drop(startIdx)
-    val ma200Vis = technical.ma200Series.drop(startIdx)
-    val bbUpVis = technical.bbUpperSeries.drop(startIdx)
-    val bbLowVis = technical.bbLowerSeries.drop(startIdx)
-    val vwapVis = technical.vwapSeries.drop(startIdx)
+    val ma20Vis = technical.ma20Series.takeLast(visibleCandles.size)
+    val ma50Vis = technical.ma50Series.takeLast(visibleCandles.size)
+    val ma200Vis = technical.ma200Series.takeLast(visibleCandles.size)
+    val bbUpVis = technical.bbUpperSeries.takeLast(visibleCandles.size)
+    val bbLowVis = technical.bbLowerSeries.takeLast(visibleCandles.size)
+    val vwapVis = technical.vwapSeries.takeLast(visibleCandles.size)
 
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(250.dp)
+        .height(256.dp)
     ) {
       Canvas(
         modifier = Modifier
@@ -155,9 +176,23 @@ fun CandlestickChart(
           technical.stopLoss?.let { minPrice = min(minPrice, it) }
           technical.targetProfit1?.let { maxPrice = max(maxPrice, it) }
         }
+        if (showSupportResistance) {
+          val candleSpan = (maxPrice - minPrice).coerceAtLeast(1.0)
+          listOfNotNull(
+            supportResistance.support2,
+            supportResistance.support1,
+            supportResistance.resistance1,
+            supportResistance.resistance2
+          ).forEach { lvl ->
+            if (lvl in (minPrice - candleSpan * 0.35)..(maxPrice + candleSpan * 0.35)) {
+              minPrice = min(minPrice, lvl)
+              maxPrice = max(maxPrice, lvl)
+            }
+          }
+        }
 
         val priceRange = (maxPrice - minPrice).coerceAtLeast(1.0)
-        val pad = priceRange * 0.06
+        val pad = priceRange * 0.07
         val yMin = minPrice - pad
         val yMax = maxPrice + pad
         val ySpan = (yMax - yMin).coerceAtLeast(1.0)
@@ -216,7 +251,7 @@ fun CandlestickChart(
 
         val maxVol = visibleCandles.maxOf { it.volume }.coerceAtLeast(1L).toDouble()
         val slotW = size.width / visibleCandles.size
-        val candleW = (slotW * 0.64f).coerceIn(2f, 14f)
+        val candleW = (slotW * 0.64f).coerceIn(1.8f, 14f)
 
         // Draw candles & volume bars
         visibleCandles.forEachIndexed { idx, c ->
@@ -229,7 +264,7 @@ fun CandlestickChart(
             color = color,
             start = Offset(cx, priceToY(c.high)),
             end = Offset(cx, priceToY(c.low)),
-            strokeWidth = 1.6f
+            strokeWidth = 1.5f
           )
 
           // Body
@@ -282,6 +317,57 @@ fun CandlestickChart(
         if (showMa200) drawLineOverlay(ma200Vis, mc.ma200, 2.2f)
         if (showVwap) drawLineOverlay(vwapVis, mc.vwap, 2.0f)
 
+        // Support & Resistance horizontal dashed lines with pill labels
+        if (showSupportResistance) {
+          val srDash = PathEffect.dashPathEffect(floatArrayOf(12f, 7f), 0f)
+          val textPaint = android.graphics.Paint().apply {
+            isAntiAlias = true
+            textSize = 9.5.sp.toPx()
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            color = cs.onSurface.toArgb()
+          }
+          val bgPaint = android.graphics.Paint().apply {
+            isAntiAlias = true
+            style = android.graphics.Paint.Style.FILL
+          }
+
+          fun drawSrLevel(tag: String, price: Double?, lineColor: Color, alpha: Float) {
+            if (price == null) return
+            val y = priceToY(price)
+            if (y !in 0f..chartHeight) return
+            drawLine(
+              color = lineColor.copy(alpha = alpha),
+              start = Offset(0f, y),
+              end = Offset(size.width, y),
+              strokeWidth = 1.6f,
+              pathEffect = srDash
+            )
+            val label = "$tag ${Formatters.rupiah(price)}"
+            val textW = textPaint.measureText(label)
+            val padX = 5.dp.toPx()
+            val padY = 2.dp.toPx()
+            val fm = textPaint.fontMetrics
+            val boxH = (fm.descent - fm.ascent) + padY * 2
+            val boxLeft = 2.dp.toPx()
+            val boxTop = (y - boxH / 2f).coerceIn(0f, (chartHeight - boxH).coerceAtLeast(0f))
+            bgPaint.color = cs.surface.copy(alpha = 0.88f).toArgb()
+            textPaint.color = lineColor.toArgb()
+            val rect = android.graphics.RectF(boxLeft, boxTop, boxLeft + textW + padX * 2, boxTop + boxH)
+            drawContext.canvas.nativeCanvas.drawRoundRect(rect, 6f, 6f, bgPaint)
+            drawContext.canvas.nativeCanvas.drawText(
+              label,
+              boxLeft + padX,
+              boxTop + padY - fm.ascent,
+              textPaint
+            )
+          }
+
+          drawSrLevel("R2", supportResistance.resistance2, mc.candleDown, 0.72f)
+          drawSrLevel("R1", supportResistance.resistance1, mc.candleDown, 0.92f)
+          drawSrLevel("S1", supportResistance.support1, mc.candleUp, 0.92f)
+          drawSrLevel("S2", supportResistance.support2, mc.candleUp, 0.72f)
+        }
+
         // Entry / TP / SL horizontal guides
         if (showTradeLevels) {
           val levelDash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
@@ -327,7 +413,7 @@ fun CandlestickChart(
         color = mc.mutedText,
         modifier = Modifier
           .align(Alignment.TopEnd)
-          .background(cs.surface.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+          .background(cs.surface.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
           .padding(horizontal = 4.dp, vertical = 1.dp)
       )
       Text(
@@ -336,8 +422,8 @@ fun CandlestickChart(
         color = mc.mutedText,
         modifier = Modifier
           .align(Alignment.BottomEnd)
-          .padding(bottom = 52.dp)
-          .background(cs.surface.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+          .padding(bottom = 54.dp)
+          .background(cs.surface.copy(alpha = 0.78f), RoundedCornerShape(4.dp))
           .padding(horizontal = 4.dp, vertical = 1.dp)
       )
     }
@@ -348,7 +434,7 @@ fun CandlestickChart(
       horizontalArrangement = Arrangement.SpaceBetween
     ) {
       Text(
-        text = Formatters.dateShort(visibleCandles.first().timestampMs),
+        text = formatAxisTime(visibleCandles.first().timestampMs),
         style = MonoNumberStyle.copy(fontSize = 10.sp),
         color = mc.mutedText
       )
@@ -358,7 +444,7 @@ fun CandlestickChart(
         color = mc.mutedText
       )
       Text(
-        text = Formatters.dateShort(visibleCandles.last().timestampMs),
+        text = formatAxisTime(visibleCandles.last().timestampMs),
         style = MonoNumberStyle.copy(fontSize = 10.sp),
         color = mc.mutedText
       )
@@ -370,10 +456,49 @@ fun CandlestickChart(
     ) {
       LegendDot(color = mc.candleUp, label = "Naik")
       LegendDot(color = mc.candleDown, label = "Turun")
+      if (showSupportResistance) {
+        LegendDot(color = mc.candleUp, label = "Support")
+        LegendDot(color = mc.candleDown, label = "Resist")
+      }
       if (showTradeLevels) {
         LegendDot(color = mc.info, label = "Entry")
       }
     }
+
+    if (showSupportResistance && (supportResistance.support1 != null || supportResistance.resistance1 != null)) {
+      Spacer(Modifier.height(6.dp))
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(cs.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+          .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+      ) {
+        SrSummaryChip("S2", supportResistance.support2, mc.candleUp)
+        SrSummaryChip("S1", supportResistance.support1, mc.candleUp)
+        SrSummaryChip("R1", supportResistance.resistance1, mc.candleDown)
+        SrSummaryChip("R2", supportResistance.resistance2, mc.candleDown)
+      }
+    }
+  }
+}
+
+@Composable
+private fun SrSummaryChip(label: String, value: Double?, accent: Color) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(3.dp)
+  ) {
+    Text(
+      text = label,
+      style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+      color = accent
+    )
+    Text(
+      text = Formatters.rupiah(value),
+      style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium),
+      color = MaterialTheme.colorScheme.onSurface
+    )
   }
 }
 
@@ -487,10 +612,11 @@ fun RelativeStrengthChart(
 @Composable
 fun RsiSubChart(
   rsiSeries: List<Double?>,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  maxPoints: Int = 160
 ) {
   val mc = LocalMarketColors.current
-  val visible = rsiSeries.takeLast(90)
+  val visible = rsiSeries.takeLast(maxPoints)
   if (visible.count { it != null } < 2) return
 
   Canvas(
@@ -533,12 +659,13 @@ fun MacdSubChart(
   macdLine: List<Double?>,
   signalLine: List<Double?>,
   histogram: List<Double?>,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  maxPoints: Int = 160
 ) {
   val mc = LocalMarketColors.current
-  val mVis = macdLine.takeLast(90)
-  val sVis = signalLine.takeLast(90)
-  val hVis = histogram.takeLast(90)
+  val mVis = macdLine.takeLast(maxPoints)
+  val sVis = signalLine.takeLast(maxPoints)
+  val hVis = histogram.takeLast(maxPoints)
   val all = (mVis + sVis + hVis).filterNotNull()
   if (all.size < 2) return
 

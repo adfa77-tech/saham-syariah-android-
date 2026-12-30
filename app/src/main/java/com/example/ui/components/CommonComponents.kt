@@ -3,9 +3,15 @@ package com.example.ui.components
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +31,12 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.TrendingFlat
 import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -38,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,15 +200,13 @@ fun StockListCard(
     else -> mc.mutedText
   }
 
-  Surface(
+  GlowCard(
+    onClick = onClick,
     modifier = modifier
       .fillMaxWidth()
-      .clip(MaterialTheme.shapes.medium)
-      .clickable(onClick = onClick)
       .testTag("stock_card_${stock.ticker}"),
-    color = cs.surface,
-    shape = MaterialTheme.shapes.medium,
-    border = BorderStroke(1.dp, mc.cardBorder)
+    containerColor = cs.surface,
+    shape = MaterialTheme.shapes.medium
   ) {
     Column(modifier = Modifier.padding(14.dp)) {
       Row(
@@ -330,6 +339,85 @@ fun stockbitUrl(ticker: String): String =
 fun openStockbit(context: Context, ticker: String) {
   runCatching {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(stockbitUrl(ticker))))
+  }
+}
+
+/**
+ * Aesthetic Surface card that displays a radiant luminous glow, warm highlighted border,
+ * and subtle tactile press scale when tapped.
+ */
+@Composable
+fun GlowCard(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  shape: Shape = MaterialTheme.shapes.medium,
+  containerColor: Color = MaterialTheme.colorScheme.surface,
+  baseBorderColor: Color = LocalMarketColors.current.cardBorder,
+  glowColor: Color = LocalMarketColors.current.glowAccent,
+  content: @Composable () -> Unit
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+
+  val glowElevation by animateDpAsState(
+    targetValue = if (isPressed) 18.dp else 0.dp,
+    animationSpec = tween(durationMillis = if (isPressed) 110 else 320),
+    label = "card_glow_elevation"
+  )
+  val borderColor by animateColorAsState(
+    targetValue = if (isPressed) glowColor.copy(alpha = 0.92f) else baseBorderColor,
+    animationSpec = tween(durationMillis = if (isPressed) 110 else 320),
+    label = "card_glow_border"
+  )
+  val borderWidth by animateDpAsState(
+    targetValue = if (isPressed) 2.dp else 1.dp,
+    animationSpec = tween(durationMillis = if (isPressed) 110 else 320),
+    label = "card_glow_border_width"
+  )
+  val scale by animateFloatAsState(
+    targetValue = if (isPressed) 0.985f else 1f,
+    animationSpec = tween(durationMillis = if (isPressed) 90 else 220),
+    label = "card_press_scale"
+  )
+  val overlayAlpha by animateFloatAsState(
+    targetValue = if (isPressed) 0.14f else 0f,
+    animationSpec = tween(durationMillis = if (isPressed) 90 else 280),
+    label = "card_glow_overlay"
+  )
+
+  Surface(
+    modifier = modifier
+      .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+      }
+      .shadow(
+        elevation = glowElevation,
+        shape = shape,
+        ambientColor = glowColor,
+        spotColor = glowColor,
+        clip = false
+      )
+      .clip(shape)
+      .clickable(
+        interactionSource = interactionSource,
+        indication = androidx.compose.material3.ripple(color = glowColor),
+        onClick = onClick
+      ),
+    color = containerColor,
+    shape = shape,
+    border = BorderStroke(borderWidth, borderColor)
+  ) {
+    Box {
+      content()
+      if (overlayAlpha > 0f) {
+        Box(
+          modifier = Modifier
+            .matchParentSize()
+            .background(glowColor.copy(alpha = overlayAlpha))
+        )
+      }
+    }
   }
 }
 
