@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShowChart
@@ -67,6 +68,7 @@ import com.example.domain.model.ScreenerMode
 import com.example.domain.model.StockOverview
 import com.example.domain.model.SyncProgress
 import com.example.domain.model.UniverseFilter
+import com.example.domain.tips.TradingTipsRepository
 import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
 import com.example.ui.components.GlowCard
@@ -97,6 +99,7 @@ fun DashboardScreen(
   onOpenAi: () -> Unit,
   onOpenNews: () -> Unit,
   onOpenVirtualTrading: () -> Unit,
+  onOpenTips: () -> Unit = {},
   onDismissSyncMessage: () -> Unit,
   onToggleTheme: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -444,6 +447,77 @@ fun DashboardScreen(
             onClick = onOpenVirtualTrading,
             modifier = Modifier.weight(1f).testTag("open_virtual_trading_button")
           )
+        }
+        // Highlighted Tips & Tricks Anti-Boncos Card (Daily & Swing + Simulation)
+        GlowCard(
+          onClick = onOpenTips,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("open_tips_anti_boncos_card"),
+          shape = RoundedCornerShape(14.dp),
+          containerColor = cs.surface,
+          baseBorderColor = mc.glowAccent.copy(alpha = 0.55f),
+          glowColor = mc.glowAccent
+        ) {
+          Box(
+            modifier = Modifier.background(
+              Brush.horizontalGradient(
+                listOf(
+                  mc.glowAccent.copy(alpha = 0.14f),
+                  cs.surface
+                )
+              )
+            )
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              Surface(
+                color = mc.glowAccent.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(40.dp)
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Rounded.School,
+                    contentDescription = "Tips dan trik trading anti boncos",
+                    tint = mc.glowAccent,
+                    modifier = Modifier.size(22.dp)
+                  )
+                }
+              }
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "Tips & Trik Anti Boncos (Harian & Swing)",
+                  style = MaterialTheme.typography.titleSmall,
+                  color = cs.onSurface,
+                  fontWeight = FontWeight.Bold
+                )
+                Text(
+                  text = "Rahasia trader sukses + contoh IDX & simulasi risiko",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = mc.mutedText,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+              }
+              Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = mc.glowAccent.copy(alpha = 0.18f)
+              ) {
+                Text(
+                  text = "${TradingTipsRepository.allTips.size} Prinsip",
+                  style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                  color = cs.primary,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+              }
+            }
+          }
         }
       }
     }

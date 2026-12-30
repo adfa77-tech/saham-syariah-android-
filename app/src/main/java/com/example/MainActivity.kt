@@ -54,6 +54,7 @@ import com.example.ui.screens.NewsScreen
 import com.example.ui.screens.ScreenerScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StockDetailScreen
+import com.example.ui.screens.TradingTipsScreen
 import com.example.ui.screens.VirtualTradingScreen
 import com.example.ui.screens.WatchlistScreen
 import com.example.ui.theme.Jii70Theme
@@ -71,6 +72,7 @@ object AppRoutes {
   const val AI = "ai?ticker={ticker}"
   const val VIRTUAL = "virtual?ticker={ticker}"
   const val SETTINGS = "settings"
+  const val TIPS = "tips"
   const val DETAIL = "detail/{ticker}"
 
   fun detail(ticker: String): String = "detail/$ticker"
@@ -224,6 +226,9 @@ fun Jii70App(
               onOpenVirtualTrading = {
                 navController.navigate(AppRoutes.virtual())
               },
+              onOpenTips = {
+                navController.navigate(AppRoutes.TIPS)
+              },
               onDismissSyncMessage = viewModel::clearSyncMessage,
               onToggleTheme = viewModel::toggleLightDarkQuick,
               onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) }
@@ -374,6 +379,14 @@ fun Jii70App(
               onImportJii70Csv = viewModel::importJii70Csv,
               onResetUniverse = viewModel::resetUniverseToBundled,
               onClearCache = viewModel::clearMarketCache,
+              onBack = { navController.popBackStack() }
+            )
+          }
+
+          composable(AppRoutes.TIPS) {
+            TradingTipsScreen(
+              buyFeePct = settings.brokerBuyFeePct,
+              sellFeePct = settings.brokerSellFeePct,
               onBack = { navController.popBackStack() }
             )
           }
