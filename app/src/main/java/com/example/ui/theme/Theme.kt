@@ -31,7 +31,9 @@ data class MarketColors(
   val ma50: Color,
   val ma200: Color,
   val vwap: Color,
-  val bbLine: Color
+  val bbLine: Color,
+  val candleUp: Color,
+  val candleDown: Color
 )
 
 val LocalMarketColors = compositionLocalOf {
@@ -49,7 +51,9 @@ val LocalMarketColors = compositionLocalOf {
     ma50 = WarningAmber,
     ma200 = PurpleMa,
     vwap = GoldAccent,
-    bbLine = Color(0xFFEED8DC)
+    bbLine = Color(0xFFEED8DC),
+    candleUp = CandleUpDark,
+    candleDown = CandleDownDark
   )
 }
 
@@ -138,7 +142,9 @@ fun Jii70Theme(
       ma50 = WarningAmber,
       ma200 = PurpleMa,
       vwap = GoldAccent,
-      bbLine = Color(0xFFEED8DC)
+      bbLine = Color(0xFFEED8DC),
+      candleUp = CandleUpDark,
+      candleDown = CandleDownDark
     )
   } else {
     MarketColors(
@@ -155,7 +161,9 @@ fun Jii70Theme(
       ma50 = WarningAmberLight,
       ma200 = Color(0xFF6D28D9),
       vwap = Color(0xFF854D0E),
-      bbLine = Color(0xFF334155)
+      bbLine = Color(0xFF334155),
+      candleUp = CandleUpLight,
+      candleDown = CandleDownLight
     )
   }
 

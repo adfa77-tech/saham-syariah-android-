@@ -55,6 +55,7 @@ import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
 import com.example.ui.components.IndexTagChip
 import com.example.ui.components.RecommendationBadge
+import com.example.ui.components.StockbitLinkChip
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.LocalMarketColors
 import com.example.ui.theme.MonoNumberStyle
@@ -402,6 +403,7 @@ private fun MoverRankCard(
           style = MonoNumberStyle.copy(fontSize = 10.sp),
           color = mc.mutedText
         )
+        StockbitLinkChip(ticker = stock.ticker)
       }
     }
   }

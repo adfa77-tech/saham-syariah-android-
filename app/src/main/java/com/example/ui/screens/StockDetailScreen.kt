@@ -73,6 +73,8 @@ import com.example.ui.components.RecommendationBadge
 import com.example.ui.components.RelativeStrengthChart
 import com.example.ui.components.RsiSubChart
 import com.example.ui.components.ScorePill
+import com.example.ui.components.openStockbit
+import com.example.ui.components.stockbitUrl
 import com.example.ui.theme.LocalMarketColors
 import com.example.ui.theme.MonoNumberStyle
 
@@ -245,17 +247,32 @@ fun StockDetailScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = mc.mutedText
               )
+              Spacer(Modifier.height(10.dp))
+              OutlinedButton(
+                onClick = { openStockbit(context, stock.ticker) },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("detail_open_stockbit_button"),
+                shape = RoundedCornerShape(12.dp)
+              ) {
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Buka ${stock.ticker} di Stockbit")
+              }
             }
           }
         }
 
-        // 6-Month Candlestick Chart Card
+        // Stacked Technical Charts Card: Candlestick -> RSI (14) -> MACD (12, 26, 9)
         item {
+          val tech = stock.technical
           Surface(
             color = cs.surface,
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, mc.cardBorder),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("stacked_charts_card")
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               Row(
@@ -264,7 +281,7 @@ fun StockDetailScreen(
                 verticalAlignment = Alignment.CenterVertically
               ) {
                 Text(
-                  text = "Chart Candlestick 6 Bulan",
+                  text = "Chart Candlestick • RSI • MACD",
                   style = MaterialTheme.typography.titleMedium,
                   color = cs.onSurface
                 )
@@ -290,7 +307,7 @@ fun StockDetailScreen(
               }
               CandlestickChart(
                 candles = candles,
-                technical = stock.technical,
+                technical = tech,
                 showMa20 = showMa20,
                 showMa50 = showMa50,
                 showMa200 = showMa200,
@@ -298,6 +315,59 @@ fun StockDetailScreen(
                 showVwap = showVwap,
                 showTradeLevels = showLevels
               )
+
+              if (tech.rsiSeries.count { it != null } >= 5) {
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = mc.cardBorder.copy(alpha = 0.7f))
+                Spacer(Modifier.height(8.dp))
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Text(
+                    text = "RSI (14)",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = cs.onSurface
+                  )
+                  Text(
+                    text = Formatters.number2(tech.rsi14),
+                    style = MonoNumberStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                    color = when {
+                      (tech.rsi14 ?: 50.0) >= 70.0 -> mc.candleDown
+                      (tech.rsi14 ?: 50.0) <= 30.0 -> mc.candleUp
+                      else -> cs.onSurface
+                    }
+                  )
+                }
+                Spacer(Modifier.height(4.dp))
+                RsiSubChart(tech.rsiSeries)
+              }
+
+              if (tech.macdLineSeries.count { it != null } >= 5) {
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = mc.cardBorder.copy(alpha = 0.7f))
+                Spacer(Modifier.height(8.dp))
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Text(
+                    text = "MACD (12, 26, 9)",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = cs.onSurface
+                  )
+                  val hist = tech.macdHistogram
+                  Text(
+                    text = "L:${Formatters.number2(tech.macdLine)} • S:${Formatters.number2(tech.macdSignal)} • H:${Formatters.number2(hist)}",
+                    style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                    color = if ((hist ?: 0.0) >= 0.0) mc.candleUp else mc.candleDown
+                  )
+                }
+                Spacer(Modifier.height(4.dp))
+                MacdSubChart(tech.macdLineSeries, tech.macdSignalSeries, tech.macdHistSeries)
+              }
             }
           }
         }
@@ -617,19 +687,6 @@ fun StockDetailScreen(
               IndicatorRow("MACD Line", Formatters.number2(tech.macdLine), "MACD Signal", Formatters.number2(tech.macdSignal))
               IndicatorRow("BB Upper", Formatters.rupiah(tech.bbUpper), "BB Lower", Formatters.rupiah(tech.bbLower))
               IndicatorRow("BB Width", Formatters.percent(tech.bbBandwidthPct, signed = false), "+DI / -DI", "${Formatters.number1(tech.plusDi14)} / ${Formatters.number1(tech.minusDi14)}")
-
-              if (tech.rsiSeries.count { it != null } >= 5) {
-                Spacer(Modifier.height(12.dp))
-                Text("RSI (14)", style = MaterialTheme.typography.labelMedium, color = mc.mutedText)
-                Spacer(Modifier.height(4.dp))
-                RsiSubChart(tech.rsiSeries)
-              }
-              if (tech.macdLineSeries.count { it != null } >= 5) {
-                Spacer(Modifier.height(12.dp))
-                Text("MACD (12, 26, 9)", style = MaterialTheme.typography.labelMedium, color = mc.mutedText)
-                Spacer(Modifier.height(4.dp))
-                MacdSubChart(tech.macdLineSeries, tech.macdSignalSeries, tech.macdHistSeries)
-              }
             }
           }
         }
@@ -743,6 +800,7 @@ fun StockDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
               ) {
                 val portals = listOf(
+                  "Stockbit" to stockbitUrl(ticker),
                   "IDX / BEI" to "https://www.idx.co.id/id/perusahaan-tercatat/profil-perusahaan-tercatat/$ticker",
                   "Kontan" to "https://investasi.kontan.co.id/search/?search=$ticker",
                   "CNBC ID" to "https://www.cnbcindonesia.com/search?query=$ticker",

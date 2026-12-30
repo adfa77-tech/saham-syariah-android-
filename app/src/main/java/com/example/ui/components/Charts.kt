@@ -222,7 +222,7 @@ fun CandlestickChart(
         visibleCandles.forEachIndexed { idx, c ->
           val cx = idx * slotW + slotW / 2f
           val isBull = c.close >= c.open
-          val color = if (isBull) mc.bullish else mc.bearish
+          val color = if (isBull) mc.candleUp else mc.candleDown
 
           // Wick
           drawLine(
@@ -288,7 +288,7 @@ fun CandlestickChart(
           technical.targetProfit1?.let { tp ->
             val y = priceToY(tp)
             if (y in 0f..chartHeight) {
-              drawLine(mc.bullish, Offset(0f, y), Offset(size.width, y), 1.8f, pathEffect = levelDash)
+              drawLine(mc.candleUp, Offset(0f, y), Offset(size.width, y), 1.8f, pathEffect = levelDash)
             }
           }
           technical.entryPrice?.let { en ->
@@ -300,7 +300,7 @@ fun CandlestickChart(
           technical.stopLoss?.let { sl ->
             val y = priceToY(sl)
             if (y in 0f..chartHeight) {
-              drawLine(mc.bearish, Offset(0f, y), Offset(size.width, y), 1.8f, pathEffect = levelDash)
+              drawLine(mc.candleDown, Offset(0f, y), Offset(size.width, y), 1.8f, pathEffect = levelDash)
             }
           }
         }
@@ -362,6 +362,17 @@ fun CandlestickChart(
         style = MonoNumberStyle.copy(fontSize = 10.sp),
         color = mc.mutedText
       )
+    }
+    Spacer(Modifier.height(4.dp))
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      LegendDot(color = mc.candleUp, label = "Naik")
+      LegendDot(color = mc.candleDown, label = "Turun")
+      if (showTradeLevels) {
+        LegendDot(color = mc.info, label = "Entry")
+      }
     }
   }
 }
@@ -489,9 +500,9 @@ fun RsiSubChart(
   ) {
     fun toY(v: Double): Float = (size.height - (v.coerceIn(0.0, 100.0) / 100.0) * size.height).toFloat()
     val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f)
-    drawLine(mc.bearish.copy(alpha = 0.5f), Offset(0f, toY(70.0)), Offset(size.width, toY(70.0)), 1.2f, pathEffect = dash)
+    drawLine(mc.candleDown.copy(alpha = 0.6f), Offset(0f, toY(70.0)), Offset(size.width, toY(70.0)), 1.2f, pathEffect = dash)
     drawLine(mc.chartGrid, Offset(0f, toY(50.0)), Offset(size.width, toY(50.0)), 1f, pathEffect = dash)
-    drawLine(mc.bullish.copy(alpha = 0.5f), Offset(0f, toY(30.0)), Offset(size.width, toY(30.0)), 1.2f, pathEffect = dash)
+    drawLine(mc.candleUp.copy(alpha = 0.6f), Offset(0f, toY(30.0)), Offset(size.width, toY(30.0)), 1.2f, pathEffect = dash)
 
     val step = size.width / (visible.size - 1).coerceAtLeast(1)
     val path = Path()
@@ -550,7 +561,7 @@ fun MacdSubChart(
         val top = min(y, midY)
         val bottom = max(y, midY)
         drawRect(
-          color = (if (h >= 0) mc.bullish else mc.bearish).copy(alpha = 0.55f),
+          color = (if (h >= 0) mc.candleUp else mc.candleDown).copy(alpha = 0.68f),
           topLeft = Offset(i * slot + slot * 0.18f, top),
           size = Size((slot * 0.64f).coerceAtLeast(1.5f), (bottom - top).coerceAtLeast(1f))
         )

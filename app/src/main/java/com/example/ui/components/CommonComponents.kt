@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.TrendingDown
@@ -23,6 +27,10 @@ import androidx.compose.material.icons.rounded.TrendingFlat
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -287,12 +295,18 @@ fun StockListCard(
           RecommendationBadge(stock.technical.recommendation)
           FreshnessBadge(stock.freshness)
         }
-        if (stock.technical.rsi14 != null) {
-          Text(
-            text = "RSI ${Formatters.number1(stock.technical.rsi14)}",
-            style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-            color = mc.mutedText
-          )
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          if (stock.technical.rsi14 != null) {
+            Text(
+              text = "RSI ${Formatters.number1(stock.technical.rsi14)}",
+              style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+              color = mc.mutedText
+            )
+          }
+          StockbitLinkChip(ticker = stock.ticker)
         }
       }
 
@@ -306,6 +320,56 @@ fun StockListCard(
           overflow = TextOverflow.Ellipsis
         )
       }
+    }
+  }
+}
+
+fun stockbitUrl(ticker: String): String =
+  "https://stockbit.com/symbol/${ticker.trim().uppercase()}"
+
+fun openStockbit(context: Context, ticker: String) {
+  runCatching {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(stockbitUrl(ticker))))
+  }
+}
+
+@Composable
+fun StockbitLinkChip(
+  ticker: String,
+  modifier: Modifier = Modifier,
+  label: String = "Stockbit"
+) {
+  val context = LocalContext.current
+  val cs = MaterialTheme.colorScheme
+  val mc = LocalMarketColors.current
+  Surface(
+    modifier = modifier
+      .minimumInteractiveComponentSize()
+      .clip(RoundedCornerShape(8.dp))
+      .clickable { openStockbit(context, ticker) }
+      .semantics { contentDescription = "Buka $ticker di Stockbit" }
+      .testTag("stockbit_link_${ticker.uppercase()}"),
+    shape = RoundedCornerShape(8.dp),
+    color = mc.info.copy(alpha = 0.14f),
+    border = BorderStroke(1.dp, mc.info.copy(alpha = 0.45f))
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = cs.onSurface,
+        maxLines = 1
+      )
+      Icon(
+        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+        contentDescription = null,
+        tint = mc.info,
+        modifier = Modifier.size(12.dp)
+      )
     }
   }
 }
