@@ -54,6 +54,7 @@ import com.example.ui.screens.NewsScreen
 import com.example.ui.screens.ScreenerScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StockDetailScreen
+import com.example.ui.screens.StockGlossaryScreen
 import com.example.ui.screens.TradingTipsScreen
 import com.example.ui.screens.VirtualTradingScreen
 import com.example.ui.screens.WatchlistScreen
@@ -73,6 +74,7 @@ object AppRoutes {
   const val VIRTUAL = "virtual?ticker={ticker}"
   const val SETTINGS = "settings"
   const val TIPS = "tips"
+  const val GLOSSARY = "glossary"
   const val DETAIL = "detail/{ticker}"
 
   fun detail(ticker: String): String = "detail/$ticker"
@@ -228,6 +230,9 @@ fun Jii70App(
               },
               onOpenTips = {
                 navController.navigate(AppRoutes.TIPS)
+              },
+              onOpenGlossary = {
+                navController.navigate(AppRoutes.GLOSSARY)
               },
               onDismissSyncMessage = viewModel::clearSyncMessage,
               onToggleTheme = viewModel::toggleLightDarkQuick,
@@ -387,6 +392,12 @@ fun Jii70App(
             TradingTipsScreen(
               buyFeePct = settings.brokerBuyFeePct,
               sellFeePct = settings.brokerSellFeePct,
+              onBack = { navController.popBackStack() }
+            )
+          }
+
+          composable(AppRoutes.GLOSSARY) {
+            StockGlossaryScreen(
               onBack = { navController.popBackStack() }
             )
           }

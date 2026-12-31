@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Info
@@ -68,6 +69,7 @@ import com.example.domain.model.ScreenerMode
 import com.example.domain.model.StockOverview
 import com.example.domain.model.SyncProgress
 import com.example.domain.model.UniverseFilter
+import com.example.domain.glossary.StockGlossaryRepository
 import com.example.domain.tips.TradingTipsRepository
 import com.example.ui.components.Formatters
 import com.example.ui.components.FreshnessBadge
@@ -100,6 +102,7 @@ fun DashboardScreen(
   onOpenNews: () -> Unit,
   onOpenVirtualTrading: () -> Unit,
   onOpenTips: () -> Unit = {},
+  onOpenGlossary: () -> Unit = {},
   onDismissSyncMessage: () -> Unit,
   onToggleTheme: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -513,6 +516,77 @@ fun DashboardScreen(
                   text = "${TradingTipsRepository.allTips.size} Prinsip",
                   style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                   color = cs.primary,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+              }
+            }
+          }
+        }
+        // Highlighted Stock Glossary Card (Complete IDX, Technical, Fundamental & Syariah Terms)
+        GlowCard(
+          onClick = onOpenGlossary,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("open_glossary_card"),
+          shape = RoundedCornerShape(14.dp),
+          containerColor = cs.surface,
+          baseBorderColor = mc.info.copy(alpha = 0.45f),
+          glowColor = mc.info
+        ) {
+          Box(
+            modifier = Modifier.background(
+              Brush.horizontalGradient(
+                listOf(
+                  mc.info.copy(alpha = 0.12f),
+                  cs.surface
+                )
+              )
+            )
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              Surface(
+                color = mc.info.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(40.dp)
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Rounded.AutoStories,
+                    contentDescription = "Kamus istilah saham lengkap",
+                    tint = mc.info,
+                    modifier = Modifier.size(22.dp)
+                  )
+                }
+              }
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "Kamus Istilah Saham Lengkap",
+                  style = MaterialTheme.typography.titleSmall,
+                  color = cs.onSurface,
+                  fontWeight = FontWeight.Bold
+                )
+                Text(
+                  text = "ARA, ARB, PER, PBV, MACD, HAKA, ISSI & rumus lengkap",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = mc.mutedText,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+              }
+              Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = mc.info.copy(alpha = 0.18f)
+              ) {
+                Text(
+                  text = "${StockGlossaryRepository.allTerms.size} Istilah",
+                  style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                  color = mc.info,
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
               }
